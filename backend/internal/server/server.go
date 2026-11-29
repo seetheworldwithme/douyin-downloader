@@ -88,7 +88,7 @@ func NewServerDeps(cfg *config.ConfigLoader) *ServerDeps {
 	}
 
 	// 始终放行 WebView 壳的 origin(https://localhost 安卓、capacitor://localhost
-	// iOS,兼容旧版 Capacitor APK;原生 android-app/ 走 OkHttp 不受 CORS 限制):
+	// iOS,兼容旧版 Capacitor APK;uni-app x 安卓端走原生网络层,不受 CORS 限制):
 	// 即便 config.yml 自定义了 cors_origins 也合并而非覆盖,
 	// 避免 APK 跨域请求被全量拦截("一直离线 / 登录失败")。
 	corsOrigins := append([]string{}, defaultCORS...)
@@ -663,8 +663,8 @@ func (s *Server) routes() http.Handler {
 		}
 	})
 
-	// Static file serving (SPA) — 前端构建产物(web/: npm run build → server-go/static)
-	staticDir := filepath.Join(filepath.Dir(s.deps.Config.ConfigDir()), "server-go", "static")
+	// Static file serving (SPA) — 前端构建产物(frontend/: HBuilderX CLI publish web → backend/static)
+	staticDir := filepath.Join(filepath.Dir(s.deps.Config.ConfigDir()), "backend", "static")
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/api/") {
 			writeError(w, 404, "not found")

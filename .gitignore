@@ -37,7 +37,9 @@ config/cookies.json
 # Frontend (web/) build artifacts and deps
 web/node_modules/
 web/dist/
-server-go/static/
+
+# 前端构建产物(Go SPA 兜底 + nginx 托管)
+backend/static/
 
 # Android APK build output (build-android-app.sh 产物)
 release/

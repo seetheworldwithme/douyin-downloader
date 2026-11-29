@@ -1,0 +1,3 @@
+<script setup>
+	// 应用级逻辑都在页面里(登录态见 utils/store.ts),这里没有需要全局监听的生命周期。
+</script>

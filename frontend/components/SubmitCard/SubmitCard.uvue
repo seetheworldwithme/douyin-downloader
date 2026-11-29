@@ -1,0 +1,293 @@
+<template>
+	<view class="card">
+		<view class="sc__head">
+			<view class="sc__icon">
+				<text class="sc__icon-glyph">↓</text>
+			</view>
+			<text class="sc__title">下载视频 / 图集</text>
+			<view class="sc__spacer" />
+			<view class="sc__pill">
+				<!-- #ifdef APP -->
+				<text class="sc__pill-text">保存到相册</text>
+				<!-- #endif -->
+				<!-- #ifdef WEB -->
+				<text class="sc__pill-text">浏览器另存为</text>
+				<!-- #endif -->
+			</view>
+		</view>
+
+		<textarea
+			class="sc__input"
+			v-model="raw"
+			placeholder="粘贴抖音视频/图集链接,或整段分享文案(例如:1.53 复制打开抖音……https://v.douyin.com/xxxxx/)"
+			placeholder-style="color:#8A8A96"
+		/>
+
+		<view v-if="url" class="sc__link">
+			<text class="sc__link-label">识别到链接:</text>
+			<text class="sc__link-url">{{ url }}</text>
+		</view>
+
+		<!-- #ifdef APP -->
+		<view v-if="progress >= 0" class="sc__progress">
+			<text class="sc__progress-text">{{ indeterminate ? '正在保存…' : `正在保存…${progress}%` }}</text>
+			<progress
+				v-if="!indeterminate"
+				class="sc__bar"
+				:percent="progress"
+				stroke-width="6"
+				active-color="#25F4EE"
+				background-color="rgba(255,255,255,0.18)"
+				border-radius="3"
+			/>
+		</view>
+		<!-- #endif -->
+
+		<GradientButton
+			:text="progress >= 0 ? '下载中…' : '开始下载'"
+			busy-text="解析中…"
+			:busy="busy"
+			:disabled="!url"
+			@click="submit"
+		/>
+
+		<AppDialog
+			:visible="dialog != null"
+			:title="dialog ? dialog.title : ''"
+			:lines="dialog ? dialog.lines : []"
+			:tip="dialog ? dialog.tip : ''"
+			:actions="dialog ? dialog.actions : []"
+			:busy="busy"
+			@action="onAction"
+			@cancel="closeDialog"
+		/>
+	</view>
+</template>
+
+<script setup>
+	// #ifdef APP
+	import { downloadToAlbum } from '@/utils/api'
+	// #endif
+	// #ifdef WEB
+	import { triggerBrowserDownload } from '@/utils/api'
+	// #endif
+	import { downloadUrl, resolve } from '@/utils/api'
+	import { extractUrl, galleryImageName, sanitizeName } from '@/utils/url'
+	import { alert, toast } from '@/utils/ui'
+
+	// 解析成功后弹出的确认框。kind:'confirm' 视频 / 单图,点了就下载;'gallery' 多图,选下载方式
+	type Dialog = {
+		kind: string
+		url: string
+		title: string
+		lines: string[]
+		tip: string
+		actions: string[]
+		info: any
+	}
+
+	const raw = ref('')
+	const busy = ref(false)
+	const progress = ref(-1) // App 端下载进度 0-100;-1 = 没在下载
+	const indeterminate = ref(false) // 响应没有 Content-Length,算不出百分比
+	const dialog = ref<Dialog | null>(null)
+
+	// 实时提取链接(粘贴的可能是整段分享文案)
+	const url = computed(() => extractUrl(raw.value.trim()))
+
+	async function submit() {
+		if (!url.value || busy.value) return
+		busy.value = true
+		try {
+			const info = await resolve(url.value)
+			const isImages = info.type == 'images'
+			const title = `标题:${info.title}`
+			// 多图图集:让用户选「逐张下载图片」还是「合成视频 MP4」
+			dialog.value =
+				isImages && info.image_count > 1
+					? {
+							kind: 'gallery',
+							url: url.value,
+							title: '图集下载方式',
+							lines: [title, `图片: 共 ${info.image_count} 张${info.has_music ? '(含原声音乐)' : ''}`],
+							tip: '「合成视频」会把图片按原声时长合成为 MP4,服务器需要十几秒到几分钟处理,请耐心等待;「下载图片」立即下载原图。',
+							actions: ['下载图片', '合成视频下载'],
+							info
+						}
+					: {
+							kind: 'confirm',
+							url: url.value,
+							title: isImages ? '确认下载该图片?' : '确认下载该视频?',
+							lines: isImages ? [title, '将下载 1 张图片'] : [title, `文件名:${info.filename}`],
+							tip: '',
+							actions: ['下载'],
+							info
+						}
+		} catch (e: any) {
+			alert('解析失败', e.message || '解析失败')
+		} finally {
+			busy.value = false
+		}
+	}
+
+	function closeDialog() {
+		dialog.value = null
+	}
+
+	// 用户在弹窗里点了按钮:confirm 弹窗只有「下载」;gallery 弹窗依次是 下载图片 / 合成视频
+	async function onAction(index: number) {
+		const d = dialog.value
+		if (!d || busy.value) return
+		const mode = d.kind == 'gallery' ? ['images', 'video'][index] : ''
+
+		// #ifdef WEB
+		// 浏览器原生另存为:走服务端中转,由 Content-Disposition 定文件名
+		triggerBrowserDownload(downloadUrl(d.url, mode))
+		dialog.value = null
+		return
+		// #endif
+
+		// #ifdef APP
+		// App 端:302 直连抖音 CDN 下载到临时文件,再存入系统相册
+		busy.value = true
+		progress.value = 0
+		try {
+			if (mode == 'images') {
+				// 逐张下载原图,进度按总张数折算
+				const total = d.info.image_count
+				for (let i = 0; i < total; i++) {
+					await downloadToAlbum(
+						downloadUrl(d.url, 'images', i, true),
+						galleryImageName(d.info.filename, i, total),
+						'image',
+						(percent) => {
+							indeterminate.value = percent < 0
+							progress.value = percent < 0 ? 0 : Math.floor((i * 100 + percent) / total)
+						}
+					)
+				}
+				toast(`已保存到相册(${total} 张)`)
+			} else {
+				const isImage = d.info.type == 'images'
+				await downloadToAlbum(
+					downloadUrl(d.url, mode, -1, true),
+					isImage ? `${sanitizeName(d.info.filename)}.jpg` : sanitizeName(d.info.filename),
+					isImage ? 'image' : 'video',
+					(percent) => {
+						indeterminate.value = percent < 0
+						progress.value = Math.max(percent, 0)
+					}
+				)
+				toast('已保存到相册')
+			}
+			dialog.value = null
+		} catch (e: any) {
+			alert('下载失败', e.message || '下载失败')
+			// 图集弹窗失败时保留,方便换另一种方式重试
+			if (d.kind != 'gallery') dialog.value = null
+		} finally {
+			busy.value = false
+			progress.value = -1
+			indeterminate.value = false
+		}
+		// #endif
+	}
+</script>
+
+<style>
+	.card {
+		padding: 24px;
+		border-radius: 24px;
+		background-color: rgba(255, 255, 255, 0.08);
+		border: 1px solid rgba(255, 255, 255, 0.16);
+	}
+
+	.sc__head {
+		flex-direction: row;
+		align-items: center;
+		margin-bottom: 14px;
+	}
+
+	.sc__icon {
+		width: 40px;
+		height: 40px;
+		align-items: center;
+		justify-content: center;
+		margin-right: 12px;
+		border-radius: 12px;
+		background-image: linear-gradient(to right, #FE2C55, #25F4EE);
+	}
+
+	.sc__icon-glyph {
+		font-size: 22px;
+		font-weight: bold;
+		color: #15151C;
+	}
+
+	.sc__title {
+		font-size: 16px;
+		font-weight: 600;
+		color: #F5F5F7;
+	}
+
+	.sc__spacer {
+		flex: 1;
+	}
+
+	.sc__pill {
+		margin-left: 8px;
+		padding: 4px 10px;
+		border-radius: 100px;
+		background-color: rgba(37, 244, 238, 0.1);
+	}
+
+	.sc__pill-text {
+		font-size: 11px;
+		color: #25F4EE;
+	}
+
+	.sc__input {
+		height: 110px;
+		margin-bottom: 14px;
+		padding: 12px 14px;
+		border-radius: 14px;
+		border: 1px solid rgba(255, 255, 255, 0.18);
+		background-color: rgba(255, 255, 255, 0.07);
+		font-size: 15px;
+		color: #F5F5F7;
+	}
+
+	.sc__link {
+		flex-direction: row;
+		align-items: center;
+		margin-bottom: 14px;
+		padding: 8px 10px;
+		border-radius: 10px;
+		background-color: rgba(255, 255, 255, 0.12);
+	}
+
+	.sc__link-label {
+		font-size: 12px;
+		color: #8A8A96;
+	}
+
+	.sc__link-url {
+		flex: 1;
+		font-size: 12px;
+		color: #B6B6C2;
+	}
+
+	.sc__progress {
+		margin-top: 12px;
+		margin-bottom: 14px;
+	}
+
+	.sc__progress-text {
+		font-size: 12px;
+		color: #8A8A96;
+	}
+
+	.sc__bar {
+		margin-top: 6px;
+	}
+</style>

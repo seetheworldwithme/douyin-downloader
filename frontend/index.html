@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+	<head>
+		<meta charset="UTF-8" />
+		<script>
+			var coverSupport = 'CSS' in window && typeof CSS.supports === 'function' && (CSS.supports('top: env(a)') ||
+				CSS.supports('top: constant(a)'))
+			document.write(
+				'<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0' +
+				(coverSupport ? ', viewport-fit=cover' : '') + '" />')
+		</script>
+		<title>抖音下载器</title>
+		<meta name="description" content="粘贴抖音链接,下载无水印视频 / 图集" />
+		<meta name="theme-color" content="#15151C" />
+		<!-- 可安装 PWA / iOS 主屏全屏 -->
+		<meta name="mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+		<meta name="apple-mobile-web-app-title" content="抖音下载器" />
+		<!-- PWA:manifest 与 sw.js 由构建脚本从 pwa/ 复制到站点根(见 build-frontend.sh) -->
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<link rel="icon" type="image/png" sizes="192x192" href="/static/web/icons/pwa-192.png" />
+		<link rel="apple-touch-icon" href="/static/web/icons/pwa-192.png" />
+		<script>
+			// 离线壳。开发服务器上没有 sw.js,注册失败只会在控制台留一条 404,不影响使用
+			if ('serviceWorker' in navigator) {
+				window.addEventListener('load', function () {
+					navigator.serviceWorker.register('/sw.js').catch(function () {})
+				})
+			}
+		</script>
+		<!--preload-links-->
+		<!--app-context-->
+	</head>
+	<body>
+		<div id="app"><!--app-html--></div>
+		<script type="module" src="/main"></script>
+	</body>
+</html>

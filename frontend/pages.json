@@ -1,0 +1,20 @@
+{
+	"pages": [
+		{
+			"path": "pages/index/index",
+			"style": {
+				"navigationStyle": "custom",
+				"navigationBarTitleText": "抖音下载器",
+				"navigationBarTextStyle": "white",
+				"backgroundColor": "#15151C",
+				"backgroundColorContent": "#15151C"
+			}
+		}
+	],
+	"globalStyle": {
+		"navigationBarTextStyle": "white",
+		"navigationBarTitleText": "抖音下载器",
+		"navigationBarBackgroundColor": "#15151C",
+		"backgroundColor": "#15151C"
+	}
+}

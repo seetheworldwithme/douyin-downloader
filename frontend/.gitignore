@@ -1,0 +1,5 @@
+# HBuilderX 编译产物与本地运行配置
+unpackage/
+.hbuilderx/
+
+node_modules/

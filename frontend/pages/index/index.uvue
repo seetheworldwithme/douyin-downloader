@@ -1,0 +1,165 @@
+<template>
+	<view class="page">
+		<!-- 自定义导航栏:窗体沉浸到状态栏下,先垫出状态栏高度 -->
+		<view class="page__statusbar" />
+		<view class="page__header">
+			<view class="page__header-row">
+				<image class="page__logo" src="/static/icon-192.png" mode="aspectFit" />
+				<text class="page__title">抖音下载器</text>
+				<view class="page__spacer" />
+				<view class="page__pill">
+					<view class="page__dot" :class="'page__dot--' + health" />
+					<text class="page__pill-text">{{ healthText }}</text>
+				</view>
+				<text v-if="store.loggedIn" class="page__logout" @click="logout">登出</text>
+			</view>
+			<view class="page__divider" />
+		</view>
+
+		<view class="page__main">
+			<view class="page__content">
+				<LoginCard v-if="!store.loggedIn" />
+				<SubmitCard v-else />
+			</view>
+		</view>
+		<view class="page__safe-bottom" />
+	</view>
+</template>
+
+<script setup>
+	import { store } from '@/utils/store'
+	import { clearToken, getHealth, getToken } from '@/utils/api'
+
+	// 服务器健康状态:unknown / online / offline
+	const health = ref('unknown')
+	const healthText = computed(() => (health.value == 'online' ? '在线' : health.value == 'offline' ? '离线' : '检测中'))
+	let healthTimer = 0
+
+	async function checkHealth() {
+		try {
+			await getHealth()
+			health.value = 'online'
+		} catch (e) {
+			health.value = 'offline'
+		}
+	}
+
+	function logout() {
+		clearToken()
+		store.loggedIn = false
+	}
+
+	// 登录态来自本地 token;401 时 utils/api.ts 会把 store.loggedIn 置回 false,自动切回登录卡片
+	store.loggedIn = !!getToken()
+
+	// 页面可见时每 5 秒探活一次
+	onShow(() => {
+		checkHealth()
+		healthTimer = setInterval(checkHealth, 5000)
+	})
+	onHide(() => clearInterval(healthTimer))
+	onUnload(() => clearInterval(healthTimer))
+</script>
+
+<style>
+	.page {
+		flex: 1;
+		background-image: linear-gradient(to bottom, #1E1E28, #15151C);
+	}
+
+	.page__statusbar {
+		height: var(--status-bar-height);
+	}
+
+	/* #ifdef WEB */
+	/* 浏览器里没有状态栏变量,改用安全区(刘海 / iOS 主屏全屏);整页至少铺满视口,渐变底色不留白 */
+	.page {
+		min-height: 100vh;
+		min-height: 100dvh;
+	}
+
+	.page__statusbar {
+		height: var(--uni-safe-area-inset-top);
+	}
+	/* #endif */
+
+	.page__header-row {
+		flex-direction: row;
+		align-items: center;
+		padding: 14px 20px;
+	}
+
+	.page__logo {
+		width: 30px;
+		height: 30px;
+		border-radius: 8px;
+	}
+
+	.page__title {
+		margin-left: 10px;
+		font-size: 18px;
+		font-weight: bold;
+		color: #F5F5F7;
+	}
+
+	.page__spacer {
+		flex: 1;
+	}
+
+	.page__pill {
+		flex-direction: row;
+		align-items: center;
+		padding: 5px 10px;
+		border-radius: 100px;
+		background-color: rgba(255, 255, 255, 0.12);
+	}
+
+	.page__dot {
+		width: 7px;
+		height: 7px;
+		border-radius: 50%;
+		background-color: #6E6E7A;
+	}
+
+	.page__dot--online {
+		background-color: #25F4EE;
+	}
+
+	.page__dot--offline {
+		background-color: #FF6B7E;
+	}
+
+	.page__pill-text {
+		margin-left: 6px;
+		font-size: 12px;
+		color: #B6B6C2;
+	}
+
+	.page__logout {
+		margin-left: 8px;
+		padding: 6px 0;
+		font-size: 14px;
+		color: #B6B6C2;
+	}
+
+	.page__divider {
+		height: 1px;
+		margin: 0 20px;
+		background-color: rgba(255, 255, 255, 0.08);
+	}
+
+	.page__main {
+		flex: 1;
+		padding: 24px 20px;
+		align-items: center;
+	}
+
+	.page__content {
+		width: 100%;
+		max-width: 420px;
+	}
+
+	.page__safe-bottom {
+		height: var(--uni-safe-area-inset-bottom);
+	}
+</style>

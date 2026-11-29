@@ -1,0 +1,35 @@
+{
+    "name" : "抖音下载器",
+    "appid" : "",
+    "description" : "粘贴抖音链接,下载无水印视频 / 图集",
+    "versionName" : "1.0.0",
+    "versionCode" : "100",
+    /* 存在 uni-app-x 节点即 uni-app x 项目;蒸汽模式(vapor)一套代码编译到 Web 和 Android */
+    "uni-app-x" : {
+        "vapor" : true,
+        "styleIsolationVersion" : "2",
+        "vapor-render-target" : "bytecode",
+        "vapor-default-script-lang" : "ts"
+    },
+    "vueVersion" : "3",
+    "uniStatistics" : {
+        "enable" : false
+    },
+    /* Web:同源部署在 https://douyin.xuziyue.work/ */
+    "web" : {
+        "title" : "抖音下载器"
+    },
+    "app-android" : {
+        "defaultAppTheme" : "dark",
+        "distribute" : {
+            "modules" : {},
+            /* 桌面图标:由 package/icon-1024.png 缩放而来,不随包发布 */
+            "icons" : {
+                "hdpi" : "package/icon-72.png",
+                "xhdpi" : "package/icon-96.png",
+                "xxhdpi" : "package/icon-144.png",
+                "xxxhdpi" : "package/icon-192.png"
+            }
+        }
+    }
+}

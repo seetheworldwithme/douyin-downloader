@@ -1,0 +1,157 @@
+<template>
+	<view v-if="visible" class="dlg">
+		<!-- 遮罩和卡片是兄弟节点:点遮罩关闭,点卡片里的按钮各走各的,不依赖事件冒泡 -->
+		<view class="dlg__mask" @click="maskClick" />
+		<view class="dlg__card">
+			<text class="dlg__title">{{ title }}</text>
+			<text v-for="(line, i) in lines" :key="i" class="dlg__line">{{ line }}</text>
+			<text v-if="tip" class="dlg__tip">{{ tip }}</text>
+			<view class="dlg__actions">
+				<text v-if="cancelText" class="dlg__cancel" :class="busy ? 'dlg__off' : ''" @click="cancelClick">
+					{{ cancelText }}
+				</text>
+				<view
+					v-for="(action, i) in actions"
+					:key="i"
+					class="dlg__btn"
+					:class="i == actions.length - 1 ? 'dlg__btn--primary' : ''"
+					@click="actionClick(i)"
+				>
+					<text class="dlg__btn-text" :class="i == actions.length - 1 ? 'dlg__btn-text--dark' : ''">
+						{{ action }}
+					</text>
+				</view>
+			</view>
+		</view>
+	</view>
+</template>
+
+<script setup>
+	// 模态弹窗:标题 + 几行说明 + 右下角按钮。最后一个 actions 是主按钮(渐变),其余是幽灵按钮。
+	const props = defineProps({
+		visible: { type: Boolean, default: false },
+		title: { type: String, default: '' },
+		lines: { type: Array as PropType<string[]>, default: () => [] },
+		tip: { type: String, default: '' },
+		actions: { type: Array as PropType<string[]>, default: () => [] },
+		cancelText: { type: String, default: '取消' },
+		/** 有操作在进行时禁止关闭/点击 */
+		busy: { type: Boolean, default: false }
+	})
+	const emit = defineEmits(['action', 'cancel'])
+
+	function maskClick() {
+		if (!props.busy) emit('cancel')
+	}
+
+	function cancelClick() {
+		if (!props.busy) emit('cancel')
+	}
+
+	function actionClick(index: number) {
+		if (!props.busy) emit('action', index)
+	}
+</script>
+
+<style>
+	.dlg {
+		position: fixed;
+		left: 0;
+		right: 0;
+		top: 0;
+		bottom: 0;
+		align-items: center;
+		justify-content: center;
+	}
+
+	.dlg__mask {
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: 0;
+		bottom: 0;
+		z-index: 0;
+		background-color: rgba(0, 0, 0, 0.6);
+	}
+
+	.dlg__card {
+		z-index: 1;
+		width: 84%;
+		padding: 22px 20px 16px;
+		border-radius: 20px;
+		background-color: #262632;
+	}
+
+	/* #ifdef WEB */
+	.dlg__card {
+		max-width: 380px;
+	}
+	/* #endif */
+
+	.dlg__title {
+		font-size: 17px;
+		font-weight: bold;
+		color: #F5F5F7;
+	}
+
+	.dlg__line {
+		margin-top: 8px;
+		font-size: 14px;
+		line-height: 20px;
+		color: #B6B6C2;
+	}
+
+	.dlg__tip {
+		margin-top: 10px;
+		font-size: 12px;
+		line-height: 18px;
+		color: #8A8A96;
+	}
+
+	.dlg__actions {
+		flex-direction: row;
+		align-items: center;
+		justify-content: flex-end;
+		flex-wrap: wrap;
+		margin-top: 20px;
+	}
+
+	.dlg__cancel {
+		padding: 10px 12px;
+		font-size: 14px;
+		color: #B6B6C2;
+	}
+
+	.dlg__btn {
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		margin-left: 8px;
+		margin-top: 4px;
+		margin-bottom: 4px;
+		padding: 10px 16px;
+		border-radius: 12px;
+		border: 1px solid rgba(255, 255, 255, 0.2);
+		background-color: rgba(255, 255, 255, 0.12);
+	}
+
+	.dlg__btn--primary {
+		border-color: rgba(255, 255, 255, 0);
+		background-image: linear-gradient(to right, #FE2C55, #25F4EE);
+	}
+
+	.dlg__btn-text {
+		font-size: 14px;
+		font-weight: 600;
+		color: #F5F5F7;
+	}
+
+	.dlg__btn-text--dark {
+		font-weight: bold;
+		color: #15151C;
+	}
+
+	.dlg__off {
+		opacity: 0.45;
+	}
+</style>

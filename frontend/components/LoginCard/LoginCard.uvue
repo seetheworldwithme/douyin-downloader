@@ -1,0 +1,112 @@
+<template>
+	<view class="card">
+		<view class="login__head">
+			<text class="login__title">欢迎回来</text>
+			<text class="login__subtitle">登录后开始下载视频与图集</text>
+		</view>
+
+		<view class="field">
+			<input
+				class="field__input"
+				v-model="username"
+				placeholder="用户名"
+				placeholder-style="color:#8A8A96"
+				confirm-type="next"
+				@confirm="submit"
+			/>
+		</view>
+		<view class="field">
+			<input
+				class="field__input"
+				v-model="password"
+				:password="!showPassword"
+				placeholder="密码"
+				placeholder-style="color:#8A8A96"
+				confirm-type="done"
+				@confirm="submit"
+			/>
+			<text class="field__toggle" @click="togglePassword">{{ showPassword ? '隐藏' : '显示' }}</text>
+		</view>
+
+		<GradientButton text="登录" busy-text="登录中…" :busy="busy" @click="submit" />
+	</view>
+</template>
+
+<script setup>
+	import { login } from '@/utils/api'
+	import { alert, toast } from '@/utils/ui'
+
+	const username = ref('')
+	const password = ref('')
+	const showPassword = ref(false)
+	const busy = ref(false)
+
+	function togglePassword() {
+		showPassword.value = !showPassword.value
+	}
+
+	async function submit() {
+		if (busy.value) return
+		if (!username.value.trim() || !password.value) {
+			toast('请输入用户名和密码')
+			return
+		}
+		busy.value = true
+		try {
+			await login(username.value.trim(), password.value)
+		} catch (e: any) {
+			alert('登录失败', e.message || '登录失败')
+		} finally {
+			busy.value = false
+		}
+	}
+</script>
+
+<style>
+	.card {
+		padding: 24px;
+		border-radius: 24px;
+		background-color: rgba(255, 255, 255, 0.08);
+		border: 1px solid rgba(255, 255, 255, 0.16);
+	}
+
+	.login__head {
+		margin-bottom: 16px;
+	}
+
+	.login__title {
+		font-size: 20px;
+		font-weight: bold;
+		color: #F5F5F7;
+	}
+
+	.login__subtitle {
+		margin-top: 4px;
+		font-size: 13px;
+		color: #8A8A96;
+	}
+
+	.field {
+		flex-direction: row;
+		align-items: center;
+		height: 48px;
+		margin-bottom: 14px;
+		padding: 0 14px;
+		border-radius: 14px;
+		border: 1px solid rgba(255, 255, 255, 0.18);
+		background-color: rgba(255, 255, 255, 0.07);
+	}
+
+	.field__input {
+		flex: 1;
+		height: 46px;
+		font-size: 15px;
+		color: #F5F5F7;
+	}
+
+	.field__toggle {
+		font-size: 12px;
+		color: #8A8A96;
+		padding: 8px;
+	}
+</style>

@@ -1,0 +1,54 @@
+<template>
+	<view
+		class="gbtn"
+		:class="off ? 'gbtn--off' : ''"
+		:hover-class="off ? 'none' : 'gbtn--hover'"
+		@click="click"
+	>
+		<text class="gbtn__text">{{ busy ? busyText : text }}</text>
+	</view>
+</template>
+
+<script setup>
+	// 主按钮:抖音红→青渐变底 + 近黑粗体字(渐变两端对比度都够)。
+	// busy / disabled 时换成 busyText 并禁点。放在纵向容器里默认撑满宽度。
+	const props = defineProps({
+		text: { type: String, default: '' },
+		busyText: { type: String, default: '处理中…' },
+		busy: { type: Boolean, default: false },
+		disabled: { type: Boolean, default: false }
+	})
+	const emit = defineEmits(['click'])
+
+	const off = computed(() => props.busy || props.disabled)
+
+	function click() {
+		if (!off.value) emit('click')
+	}
+</script>
+
+<style>
+	.gbtn {
+		flex-direction: row;
+		align-items: center;
+		justify-content: center;
+		min-height: 52px;
+		padding: 14px 28px;
+		border-radius: 16px;
+		background-image: linear-gradient(to right, #FE2C55, #25F4EE);
+	}
+
+	.gbtn--hover {
+		opacity: 0.8;
+	}
+
+	.gbtn--off {
+		opacity: 0.45;
+	}
+
+	.gbtn__text {
+		color: #15151C;
+		font-size: 16px;
+		font-weight: bold;
+	}
+</style>
